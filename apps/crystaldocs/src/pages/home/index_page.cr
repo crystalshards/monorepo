@@ -120,7 +120,7 @@ class Home::IndexPage < MainLayout
       div class: "section-footer" do
         a href: "/docs", class: "view-all-link" do
           text "View All Documentation"
-          tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+          mount Components::Icon, name: "arrow-right"
         end
       end
     end

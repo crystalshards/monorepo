@@ -10,7 +10,7 @@ class Components::Head < Lucky::BaseComponent
               "&family=IBM+Plex+Mono:wght@400;500" \
               "&display=swap"
 
-  ICON_HREF = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+  PRISM = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0"
 
   def render
     head do
@@ -25,14 +25,26 @@ class Components::Head < Lucky::BaseComponent
       tag "link", rel: "preconnect", href: "https://fonts.googleapis.com"
       tag "link", rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous"
       tag "link", rel: "stylesheet", href: FONT_HREF
-      tag "link", rel: "stylesheet", href: ICON_HREF
       tag "link", rel: "stylesheet", href: asset("css/app.css")
 
-      # Syntax highlighting with Prism.js
-      tag "link", rel: "stylesheet", href: "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css"
-      tag "link", rel: "stylesheet", href: "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"
-      tag "script", src: "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js", defer: "defer"
-      tag "script", src: "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-crystal.min.js", defer: "defer"
+      # Syntax highlighting with Prism.js.
+      #
+      # Both themes used to load unconditionally, so Tomorrow won everywhere and
+      # light mode never got its own palette. Scoping each to its scheme fixes
+      # that and takes the non-matching one off the critical path, because a
+      # stylesheet whose media query does not match is not render blocking.
+      tag "link", rel: "stylesheet", href: "#{PRISM}/themes/prism.min.css",
+        media: "(prefers-color-scheme: light)"
+      tag "link", rel: "stylesheet", href: "#{PRISM}/themes/prism-tomorrow.min.css",
+        media: "(prefers-color-scheme: dark)"
+
+      # prism-crystal is Prism.languages.extend("ruby", ...), so without
+      # prism-ruby it threw "Cannot read properties of undefined (reading
+      # 'operator')" on every page here and the Crystal grammar never
+      # registered. This was highlighting that had never worked.
+      tag "script", src: "#{PRISM}/prism.min.js", defer: "defer"
+      tag "script", src: "#{PRISM}/components/prism-ruby.min.js", defer: "defer"
+      tag "script", src: "#{PRISM}/components/prism-crystal.min.js", defer: "defer"
 
       # Progressive enhancement, and only that. The sidebar tree is
       # <details>/<summary> and its current branch is opened server side; this

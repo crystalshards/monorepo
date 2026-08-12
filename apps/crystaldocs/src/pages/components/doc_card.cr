@@ -25,12 +25,12 @@ class Components::DocCard < Lucky::BaseComponent
         if updated = doc.last_updated_at
           span do
             # The glyph is decorative; the text carries the meaning.
-            tag "i", class: "fa-regular fa-clock icon", "aria-hidden": "true"
+            mount Components::Icon, name: "clock", classes: "icon"
             text " Updated #{time_ago(updated)}"
           end
         end
         span do
-          tag "i", class: "fa-solid fa-eye icon", "aria-hidden": "true"
+          mount Components::Icon, name: "eye", classes: "icon"
           text " #{doc.total_views} views"
         end
       end

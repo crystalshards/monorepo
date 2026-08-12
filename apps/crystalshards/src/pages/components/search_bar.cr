@@ -24,7 +24,7 @@ class SearchBar < Lucky::BaseComponent
       )
 
       button type: "submit", class: "search-button" do
-        tag "i", class: "fa-solid fa-magnifying-glass", "aria-hidden": "true"
+        mount Icon, name: "magnifying-glass"
         if @compact
           span class: "visually-hidden" do
             text "Search"

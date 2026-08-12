@@ -40,7 +40,7 @@ class Admin::Moderation::IndexPage < MainLayout
   # off" look identical from the queue otherwise.
   private def render_generator_status
     div class: @generator_configured ? "moderation-status" : "moderation-status moderation-status-off" do
-      tag "i", class: @generator_configured ? "fa-solid fa-robot" : "fa-solid fa-plug-circle-xmark", "aria-hidden": "true"
+      mount Icon, name: @generator_configured ? "robot" : "plug-circle-xmark"
 
       if @generator_configured
         para do
@@ -100,7 +100,7 @@ class Admin::Moderation::IndexPage < MainLayout
 
       if contact = item.submitter_contact.presence
         para class: "moderation-contact" do
-          tag "i", class: "fa-solid fa-envelope", "aria-hidden": "true"
+          mount Icon, name: "envelope"
           text " Reply to: #{contact}"
         end
       end

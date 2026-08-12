@@ -41,7 +41,7 @@ class ShardCard < Lucky::BaseComponent
           span class: "shard-stars" do
             # The glyph is decorative; the count carries the meaning, and the
             # unit is spelled out for anyone not seeing the icon.
-            tag "i", class: "fa-solid fa-star icon", "aria-hidden": "true"
+            mount Icon, name: "star", classes: "icon"
             text "#{stars} "
             span class: "visually-hidden" do
               text "stars"
@@ -50,7 +50,7 @@ class ShardCard < Lucky::BaseComponent
         end
 
         span class: "shard-downloads" do
-          tag "i", class: "fa-solid fa-down-long icon", "aria-hidden": "true"
+          mount Icon, name: "down-long", classes: "icon"
           text "#{@shard.total_downloads} "
           span class: "visually-hidden" do
             text "downloads"

@@ -24,7 +24,7 @@ class Components::JobAd < Lucky::BaseComponent
       "aria-label": "Advertisement: Crystal jobs from CrystalGigs" do
       div class: "job-ad-head" do
         para class: "job-ad-disclosure" do
-          tag "i", class: "fa-solid fa-rectangle-ad job-ad-icon", "aria-hidden": "true"
+          mount Components::Icon, name: "rectangle-ad", classes: "job-ad-icon"
           text "Advertisement"
         end
         h2 class: "job-ad-heading" do

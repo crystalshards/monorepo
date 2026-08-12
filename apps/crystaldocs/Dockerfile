@@ -35,6 +35,22 @@ COPY . .
 RUN crystal build src/crystaldocs.cr --no-debug -o crystaldocs && \
     crystal build src/migrate.cr --no-debug -o migrate
 
+# Pre-compress the static assets.
+#
+# src/app_server.cr already runs Lucky::StaticCompressionHandler ahead of the
+# static file handler, but nothing ever wrote the .gz files it looks for, so it
+# has never served one. Lighthouse measured the result against the live sites:
+# the HTML arrives gzipped, every stylesheet arrives whole, and crystaldocs shipped
+# 53,159 bytes of CSS uncompressed on each cold load.
+#
+# Generated here, from the assets as they ship, and never regenerated afterwards:
+# the handler picks the .gz purely on existence and does not compare timestamps,
+# so a .gz that outlives an edit to its source would serve stale bytes forever.
+# -k keeps the original for clients that do not accept gzip.
+RUN find ./public -type f \( -name '*.css' -o -name '*.js' -o -name '*.svg' -o -name '*.json' \) \
+      -exec gzip -9 -k -f {} + && \
+    test -s ./public/css/app.css.gz
+
 # Runtime stage
 #
 # Pinned to the Alpine release the builder image ships (crystallang/crystal:1.17.1-alpine

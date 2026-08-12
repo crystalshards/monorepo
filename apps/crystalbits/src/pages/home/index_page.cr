@@ -71,7 +71,7 @@ class Home::IndexPage < MainLayout
 
           a href: "/posts/#{post.slug}", class: "read-more" do
             text "Read More "
-            tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+            mount Icon, name: "arrow-right"
           end
         end
       end

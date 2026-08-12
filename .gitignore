@@ -18,3 +18,13 @@ apps/*/tmp/
 # Compiled app binaries and debug symbols
 apps/*/bin/
 apps/*/*.dwarf
+
+# Pre-compressed static assets. Generated in the image build from the assets as
+# they ship; Lucky::StaticCompressionHandler picks a .gz on existence alone and
+# never compares timestamps, so a committed one would outlive its source and
+# serve stale bytes.
+apps/*/public/**/*.gz
+
+# Lighthouse report artifacts. Regenerated on demand; the scores belong in the
+# PR body, not in 100k lines of JSON nobody will read again.
+docs/audits/

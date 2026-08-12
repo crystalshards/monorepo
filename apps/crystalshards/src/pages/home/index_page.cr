@@ -128,7 +128,7 @@ class Home::IndexPage < MainLayout
           span class: "rule"
           a href: "/shards", class: "view-all-link" do
             text "All shards"
-            tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+            mount Icon, name: "arrow-right"
           end
         end
 

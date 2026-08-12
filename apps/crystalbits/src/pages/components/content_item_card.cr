@@ -25,7 +25,7 @@ class ContentItemCard < Lucky::BaseComponent
       a href: @item.read_url, rel: "noopener", target: "_blank" do
         text @item.title
         text " "
-        tag "i", class: "fa-solid fa-arrow-up-right-from-square content-card-external", "aria-hidden": "true"
+        mount Icon, name: "arrow-up-right-from-square", classes: "content-card-external"
         span class: "visually-hidden" do
           text "(opens on crystal-lang.org)"
         end

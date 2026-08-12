@@ -32,7 +32,7 @@ class News::ShowPage < MainLayout
   # about to read before they read it, not discover it in a footer.
   private def render_machine_notice
     aside class: "machine-notice", role: "note" do
-      tag "i", class: "fa-solid fa-robot", "aria-hidden": "true"
+      mount Icon, name: "robot"
 
       div do
         strong "Machine-drafted"

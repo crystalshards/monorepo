@@ -47,7 +47,7 @@ class Contribute::ShowPage < MainLayout
         end
 
         para class: "contribute-note" do
-          tag "i", class: "fa-solid fa-circle-info", "aria-hidden": "true"
+          mount Icon, name: "circle-info"
           text " Nothing here is published automatically. Copyright in what you send stays yours."
         end
       end

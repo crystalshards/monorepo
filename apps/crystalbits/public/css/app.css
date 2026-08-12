@@ -199,6 +199,16 @@ code, kbd, samp { font-family: var(--mono); font-size: 0.92em; }
   overflow: hidden; white-space: nowrap;
 }
 
+/* Inline Font Awesome outlines, mounted by the Icon component. Sized and
+   coloured by the text they sit in, so the existing .icon colour rules keep
+   working unchanged. */
+.icon-glyph {
+  width: 1em; height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
 .text-muted { color: var(--ink-muted); }
 
 /* ============================================================================

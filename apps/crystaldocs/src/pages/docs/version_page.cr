@@ -191,7 +191,7 @@ class Docs::VersionPage < MainLayout
 
     div class: "build-state-status", role: "status", "aria-live": "polite" do
       span class: "build-status-badge #{build_badge_class(request)} build-state-badge" do
-        tag "i", class: build_badge_icon(request), "aria-hidden": "true"
+        mount Components::Icon, name: build_badge_icon(request)
         text build_badge_label(request)
       end
     end
@@ -307,10 +307,10 @@ class Docs::VersionPage < MainLayout
   # Font Awesome is already loaded for the rest of the site.
   private def build_badge_icon(request : DocBuildRequest) : String
     case request.status
-    when DocBuildRequest::FAILED    then "fa-solid fa-circle-exclamation"
-    when DocBuildRequest::SUCCEEDED then "fa-solid fa-triangle-exclamation"
-    when DocBuildRequest::BUILDING  then "fa-solid fa-gear"
-    else                                 "fa-regular fa-clock"
+    when DocBuildRequest::FAILED    then "circle-exclamation"
+    when DocBuildRequest::SUCCEEDED then "triangle-exclamation"
+    when DocBuildRequest::BUILDING  then "gear"
+    else                                 "clock"
     end
   end
 

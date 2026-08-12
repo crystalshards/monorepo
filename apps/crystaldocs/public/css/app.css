@@ -205,6 +205,16 @@ code, kbd, samp { font-family: var(--mono); font-size: 0.92em; }
   overflow: hidden; white-space: nowrap;
 }
 
+/* Inline Font Awesome outlines, mounted by the Icon component. Sized and
+   coloured by the text they sit in, so the existing .icon colour rules keep
+   working unchanged. */
+.icon-glyph {
+  width: 1em; height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
 .text-muted { color: var(--ink-muted); }
 
 /* ============================================================================
@@ -1215,10 +1225,15 @@ a.docs-external {
   text-underline-offset: 0.18em;
 }
 .docs-external::after {
-  content: "\f08e";                        /* fa-arrow-up-right-from-square */
+  content: "";
   display: inline-block;                   /* atomic inline: the underline stops short of it */
   margin-left: 0.35em;
-  font: 900 0.72em/1 "Font Awesome 6 Free";
+  width: 0.72em; height: 0.72em;
+  /* fa-arrow-up-right-from-square as a mask, so it still takes the link colour
+     without pulling in the icon font. */
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%3Cpath%20d=%22M320%200c-17.7%200-32%2014.3-32%2032s14.3%2032%2032%2032h82.7L201.4%20265.4c-12.5%2012.5-12.5%2032.8%200%2045.3s32.8%2012.5%2045.3%200L448%20109.3V192c0%2017.7%2014.3%2032%2032%2032s32-14.3%2032-32V32c0-17.7-14.3-32-32-32H320zM80%2032C35.8%2032%200%2067.8%200%20112V432c0%2044.2%2035.8%2080%2080%2080H400c44.2%200%2080-35.8%2080-80V320c0-17.7-14.3-32-32-32s-32%2014.3-32%2032V432c0%208.8-7.2%2016-16%2016H80c-8.8%200-16-7.2-16-16V112c0-8.8%207.2-16%2016-16H192c17.7%200%2032-14.3%2032-32s-14.3-32-32-32H80z%22/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%3Cpath%20d=%22M320%200c-17.7%200-32%2014.3-32%2032s14.3%2032%2032%2032h82.7L201.4%20265.4c-12.5%2012.5-12.5%2032.8%200%2045.3s32.8%2012.5%2045.3%200L448%20109.3V192c0%2017.7%2014.3%2032%2032%2032s32-14.3%2032-32V32c0-17.7-14.3-32-32-32H320zM80%2032C35.8%2032%200%2067.8%200%20112V432c0%2044.2%2035.8%2080%2080%2080H400c44.2%200%2080-35.8%2080-80V320c0-17.7-14.3-32-32-32s-32%2014.3-32%2032V432c0%208.8-7.2%2016-16%2016H80c-8.8%200-16-7.2-16-16V112c0-8.8%207.2-16%2016-16H192c17.7%200%2032-14.3%2032-32s-14.3-32-32-32H80z%22/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 /* ============================================================================

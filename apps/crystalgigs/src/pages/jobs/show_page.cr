@@ -40,7 +40,7 @@ class Jobs::ShowPage < MainLayout
           if location = @job.location
             span class: "meta-item" do
               # The glyph is decorative; the location text carries the meaning.
-              tag "i", class: "fa-solid fa-location-dot icon", "aria-hidden": "true"
+              mount Icon, name: "location-dot", classes: "icon"
               text location
             end
           end
@@ -51,7 +51,7 @@ class Jobs::ShowPage < MainLayout
 
           if salary = format_salary_range
             span class: "meta-item" do
-              tag "i", class: "fa-solid fa-sack-dollar icon", "aria-hidden": "true"
+              mount Icon, name: "sack-dollar", classes: "icon"
               text salary
             end
           end

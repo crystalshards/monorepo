@@ -10,8 +10,6 @@ class Head < Lucky::BaseComponent
               "&family=IBM+Plex+Mono:wght@400;500" \
               "&display=swap"
 
-  ICON_HREF = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-
   def render
     head do
       meta charset: "utf-8"
@@ -25,7 +23,6 @@ class Head < Lucky::BaseComponent
       tag "link", rel: "preconnect", href: "https://fonts.googleapis.com"
       tag "link", rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous"
       tag "link", rel: "stylesheet", href: FONT_HREF
-      tag "link", rel: "stylesheet", href: ICON_HREF
       tag "link", rel: "stylesheet", href: asset("css/app.css")
 
       csrf_meta_tags

@@ -19,7 +19,7 @@ class ContentProvenance < Lucky::BaseComponent
 
   private def render_origin_badge
     span class: "provenance-badge #{badge_modifier}" do
-      tag "i", class: badge_icon, "aria-hidden": "true"
+      mount Icon, name: badge_icon
       text " "
       text @item.origin_label
     end
@@ -37,9 +37,9 @@ class ContentProvenance < Lucky::BaseComponent
 
   private def badge_icon : String
     case @item.origin
-    when ContentItem::Origin::GENERATED    then "fa-solid fa-robot"
-    when ContentItem::Origin::CRYSTAL_BLOG then "fa-solid fa-rss"
-    else                                        "fa-solid fa-user-pen"
+    when ContentItem::Origin::GENERATED    then "robot"
+    when ContentItem::Origin::CRYSTAL_BLOG then "rss"
+    else                                        "user-pen"
     end
   end
 

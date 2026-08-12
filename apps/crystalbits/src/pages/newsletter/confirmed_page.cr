@@ -9,7 +9,7 @@ class Newsletter::ConfirmedPage < MainLayout
     div class: "confirmation-success" do
       # The glyph is decorative; the sentence carries the meaning.
       h1 do
-        tag "i", class: "fa-solid fa-circle-check confirmation-icon", "aria-hidden": "true"
+        mount Icon, name: "circle-check", classes: "confirmation-icon"
         text "You're Subscribed!"
       end
 

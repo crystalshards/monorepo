@@ -138,7 +138,7 @@ class About::ShowPage < MainLayout
       div class: "section-footer" do
         a href: "/docs/#{CrystalDocs::CORE_PACKAGE}", class: "view-all-link" do
           text "Browse the standard library"
-          tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+          mount Components::Icon, name: "arrow-right"
         end
       end
     end
@@ -171,7 +171,7 @@ class About::ShowPage < MainLayout
       div class: "section-footer" do
         a href: "/docs", class: "view-all-link" do
           text "Browse all documentation"
-          tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+          mount Components::Icon, name: "arrow-right"
         end
       end
     end

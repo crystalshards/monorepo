@@ -190,6 +190,16 @@ code, kbd, samp { font-family: var(--mono); font-size: 0.92em; }
   overflow: hidden; white-space: nowrap;
 }
 
+/* Inline Font Awesome outlines, mounted by the Icon component. Sized and
+   coloured by the text they sit in, so the existing .icon colour rules keep
+   working unchanged. */
+.icon-glyph {
+  width: 1em; height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+  flex: none;
+}
+
 .icon { color: var(--ore); margin-right: 0.35rem; }
 
 /* ============================================================================
@@ -680,12 +690,15 @@ code, kbd, samp { font-family: var(--mono); font-size: 0.92em; }
 .pricing-info h2 { font-size: var(--step-2); margin-bottom: 0.75rem; }
 .pricing-info ul { list-style: none; margin: 0; padding: 0; }
 .pricing-info li { padding: 0.35rem 0 0.35rem 1.6rem; position: relative; min-height: var(--tap); }
-/* The check is a Font Awesome glyph from the loaded icon font, not an emoji. */
+/* The check is a Font Awesome outline, masked so it takes the panel's text
+   colour. Not an emoji, and no icon font to download for one glyph. */
 .pricing-info li::before {
-  content: "\f00c";
-  font-family: "Font Awesome 6 Free";
-  font-weight: 900;
-  position: absolute; left: 0; top: 0.35rem;
+  content: "";
+  position: absolute; left: 0; top: 0.5rem;
+  width: 0.85em; height: 0.85em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20448%20512%22%3E%3Cpath%20d=%22M438.6%20105.4c12.5%2012.5%2012.5%2032.8%200%2045.3l-256%20256c-12.5%2012.5-32.8%2012.5-45.3%200l-128-128c-12.5-12.5-12.5-32.8%200-45.3s32.8-12.5%2045.3%200L160%20338.7%20393.4%20105.4c12.5-12.5%2032.8-12.5%2045.3%200z%22/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20448%20512%22%3E%3Cpath%20d=%22M438.6%20105.4c12.5%2012.5%2012.5%2032.8%200%2045.3l-256%20256c-12.5%2012.5-32.8%2012.5-45.3%200l-128-128c-12.5-12.5-12.5-32.8%200-45.3s32.8-12.5%2045.3%200L160%20338.7%20393.4%20105.4c12.5-12.5%2032.8-12.5%2045.3%200z%22/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 .job-form {

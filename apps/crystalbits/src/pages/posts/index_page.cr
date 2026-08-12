@@ -54,7 +54,7 @@ class Posts::IndexPage < MainLayout
     div class: "pagination" do
       if @current_page > 1
         a href: build_pagination_url(@current_page - 1), class: "pagination-link" do
-          tag "i", class: "fa-solid fa-arrow-left", "aria-hidden": "true"
+          mount Icon, name: "arrow-left"
           text " Previous"
         end
       end
@@ -66,7 +66,7 @@ class Posts::IndexPage < MainLayout
       if @current_page < total_pages
         a href: build_pagination_url(@current_page + 1), class: "pagination-link" do
           text "Next "
-          tag "i", class: "fa-solid fa-arrow-right", "aria-hidden": "true"
+          mount Icon, name: "arrow-right"
         end
       end
     end
