@@ -89,6 +89,39 @@ export PATH
 : "${DOCS_UPLOAD_URL:?DOCS_UPLOAD_URL is not set; the launcher must mint a signed PUT for the artifact}"
 : "${DOCS_UPLOAD_CONTENT_TYPE:?DOCS_UPLOAD_CONTENT_TYPE is not set; it must match what the PUT url was signed for}"
 
+# How the compiler is invoked, for the one build that cannot use the default.
+#
+# The Crystal standard library documents itself differently: plain
+# `crystal docs` at its repository root loads the stdlib twice, once from the
+# image prelude and once from the cloned src/, and dies on an already
+# initialized constant. It needs CRYSTAL_PATH=lib:src, an explicit entry file,
+# and a project name and version.
+#
+# These are NAMED, ALLOWLISTED VARIABLES AND NEVER A COMMAND STRING, and that
+# is the whole design. A single variable holding a command line would be the
+# most interesting thing in this system to control: it runs in the container
+# that compiles strangers' code, just before the phase that still holds the
+# signed urls. Each of these instead becomes exactly one argv element, passed
+# as a positional parameter that no shell re-parses, so a value cannot become
+# a second argument, a flag, or a pipeline.
+#
+# Empty is the normal case and reproduces today's behaviour exactly.
+DOCS_CRYSTAL_PATH="${DOCS_CRYSTAL_PATH:-}"
+DOCS_ENTRY_FILE="${DOCS_ENTRY_FILE:-}"
+DOCS_PROJECT_NAME="${DOCS_PROJECT_NAME:-}"
+DOCS_PROJECT_VERSION="${DOCS_PROJECT_VERSION:-}"
+
+# The entry file is the only one that names a path, so it is the only one that
+# could try to leave the source tree. The launcher sets it from a constant, so
+# this should never fire; it fires anyway, because a check that only runs when
+# someone has already made a mistake is the one worth having.
+case "$DOCS_ENTRY_FILE" in
+/* | *..*)
+  echo "docs-build: DOCS_ENTRY_FILE must be relative to the source tree and must not climb out of it" >&2
+  exit 4
+  ;;
+esac
+
 # The third signed PUT, and it is required rather than optional. The launcher
 # cannot see inside this execution: Cloud Run reports that a task failed, not
 # why. Without somewhere to put the reason, a maintainer whose macro fetches at
@@ -273,16 +306,41 @@ if [ "$probe_status" -ne 0 ]; then
     "the compile phase could still reach the network, so the build was stopped before any shard code ran. This is a fault in the build platform, not in the shard."
 fi
 
+# Built as positional parameters, never as a string. Each value below becomes
+# exactly one argv element and reaches the compiler through "$@", which no
+# shell re-parses, so nothing in a value can become a second argument or a
+# flag. The `=` form on the two --project options is part of that: a value
+# cannot detach itself from its option.
+set --
+if [ -n "$DOCS_ENTRY_FILE" ]; then
+  set -- "$@" "$DOCS_ENTRY_FILE"
+fi
+if [ -n "$DOCS_PROJECT_NAME" ]; then
+  set -- "$@" "--project-name=$DOCS_PROJECT_NAME"
+fi
+if [ -n "$DOCS_PROJECT_VERSION" ]; then
+  set -- "$@" "--project-version=$DOCS_PROJECT_VERSION"
+fi
+
+# CRYSTAL_PATH is passed only when asked for. The compiler's built-in default
+# is correct for every shard that is not the standard library, and setting it
+# wrongly would break all of them.
+crystal_path_env=""
+if [ -n "$DOCS_CRYSTAL_PATH" ]; then
+  crystal_path_env="CRYSTAL_PATH=$DOCS_CRYSTAL_PATH"
+fi
+
 set +e
 env -i \
   PATH="$PATH" \
   HOME="$COMPILE_HOME" \
   TERM=dumb \
   SOURCE_DIR="$SOURCE_DIR" \
+  ${crystal_path_env:+"$crystal_path_env"} \
   no-egress --user "$BUILD_USER" /bin/sh -c '
     cd "$SOURCE_DIR" || exit 61
-    crystal docs --format=json || exit 62
-  ' >"$DOCS_JSON" 2>>"$COMPILER_LOG"
+    crystal docs --format=json "$@" || exit 62
+  ' compile "$@" >"$DOCS_JSON" 2>>"$COMPILER_LOG"
 compile_status=$?
 set -e
 

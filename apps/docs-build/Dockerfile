@@ -32,7 +32,24 @@ FROM crystallang/crystal:1.21.0-alpine
 # curl is the entire client. This container is handed signed URLs and talks to
 # nothing else, so it needs no cloud SDK and holds no credentials. tar unpacks
 # the source the launcher prepared.
-RUN apk add --no-cache curl tar
+#
+# EXTRA_PACKAGES exists for exactly one caller: the stdlib Job, which needs
+# llvm-dev and llvm-static because crystal-lang's own src/llvm.cr shells out
+# to llvm-config while it is being documented. It is a build argument rather
+# than a second Dockerfile so that the entrypoint, the two sandbox helpers and
+# the confinement are byte-identical between the two images. A separate recipe
+# would duplicate the safety machinery, and the duplicate is the copy that
+# rots.
+#
+# It stays empty for the image every other shard is built in. llvm has no
+# business inside the container that runs strangers' code when it serves one
+# repository, and every build would pay for it on a cold start.
+#
+# Packages go in at image build time, never during a build. The compile phase
+# has no route to a mirror, and the fetch phase must not grow one: a package
+# manager's trust decisions do not belong in the untrusted half.
+ARG EXTRA_PACKAGES=""
+RUN apk add --no-cache curl tar ${EXTRA_PACKAGES}
 
 # The account the compile becomes. The entrypoint itself stays root, which is
 # the only way this container can keep its signed urls away from the code it
