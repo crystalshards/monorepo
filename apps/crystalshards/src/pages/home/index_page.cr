@@ -1,7 +1,7 @@
 class Home::IndexPage < MainLayout
   needs featured_shards : Array(Shard)
   needs recent_shards : Array(Shard)
-  needs dependent_counts : Hash(Int64, Int32)
+  needs dependent_counts : Hash(Int64, ShardPopularity::DependentCounts)
   needs total_shards : Int64
   needs total_dependency_links : Int64
   needs total_stars : Int64
@@ -121,7 +121,7 @@ class Home::IndexPage < MainLayout
             mount ShardCard,
               shard: shard,
               heading_level: 3,
-              dependent_count: @dependent_counts.fetch(shard.id, 0)
+              dependent_count: @dependent_counts.fetch(shard.id, ShardPopularity::DependentCounts::NONE)
           end
         end
       end
@@ -145,7 +145,7 @@ class Home::IndexPage < MainLayout
             mount ShardCard,
               shard: shard,
               heading_level: 3,
-              dependent_count: @dependent_counts.fetch(shard.id, 0)
+              dependent_count: @dependent_counts.fetch(shard.id, ShardPopularity::DependentCounts::NONE)
           end
         end
       end

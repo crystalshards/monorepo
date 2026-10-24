@@ -178,12 +178,17 @@ describe Shards::Show do
 
     # Dependents are counted in our own tables, so unlike stars they can never
     # be unknown and a zero is always the truth.
-    it "always shows a dependent count, zero included" do
+    #
+    # Both labels are pinned verbatim. They are the whole reason two numbers can
+    # sit next to each other without a legend, so a rewording that made them
+    # ambiguous again has to fail here rather than ship quietly.
+    it "always shows both dependent counts, zero included" do
       shard = ShardFactory.create &.name("test-shard")
 
       response = BrowserClient.exec(Shards::Show.with(**identity_of(shard)))
 
-      response.body.should contain("dependents")
+      response.body.should contain("<strong>0</strong> direct dependents")
+      response.body.should contain("<strong>0</strong> dependents including indirect")
       response.body.should contain("No indexed shard depends on this one yet.")
     end
 
@@ -197,10 +202,41 @@ describe Shards::Show do
 
       response = BrowserClient.exec(Shards::Show.with(**identity_of(target)))
 
-      response.body.should contain("<strong>1</strong>")
-      response.body.should contain(" dependent")
+      response.body.should contain("<strong>1</strong> direct dependent")
+      response.body.should contain("<strong>1</strong> dependent including indirect")
+      response.body.should contain("Direct dependents")
       response.body.should contain("my-app")
       response.body.should contain("/shards/github.com/someone/my-app")
+    end
+
+    # The point of the second figure. `radix` is named by one shard.yml and is
+    # load-bearing for two projects, and the page has to say both without the
+    # reader having to work out which number is which.
+    it "separates the deliberate dependents from the inherited ones" do
+      radix = ShardFactory.create &.name("radix").at("github.com", "luislavena", "radix")
+      router = ShardFactory.create &.name("router").at("github.com", "someone", "router")
+      app = ShardFactory.create &.name("app").at("github.com", "someone", "app")
+
+      router_version = ShardVersionFactory.create &.shard_id(router.id)
+      DependencyFactory.create &.shard_version_id(router_version.id)
+        .name("radix")
+        .dependent_shard_id(radix.id)
+
+      app_version = ShardVersionFactory.create &.shard_id(app.id)
+      DependencyFactory.create &.shard_version_id(app_version.id)
+        .name("router")
+        .dependent_shard_id(router.id)
+
+      response = BrowserClient.exec(Shards::Show.with(**identity_of(radix)))
+
+      response.body.should contain("<strong>1</strong> direct dependent")
+      response.body.should contain("<strong>2</strong> dependents including indirect")
+
+      # The sidebar names only the shard that chose radix, and accounts for the
+      # one that inherited it by number, so the two figures are explained on the
+      # page rather than left to be inferred.
+      response.body.should contain("router")
+      response.body.should contain("1 more shard depends on this through one of the above.")
     end
 
     it "names the repository the shard comes from" do

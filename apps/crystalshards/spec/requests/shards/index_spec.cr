@@ -142,6 +142,33 @@ describe Shards::Index do
     response.body.downcase.should_not contain("download")
   end
 
+  # Both card labels, verbatim. A card has no room for a legend, so the labels
+  # are the only thing stopping two adjacent numbers from being read as one
+  # figure and a mystery. A rewording that reintroduced the ambiguity, or a
+  # second figure that quietly became the indirect-only count, fails here.
+  it "labels the direct and the inherited figure on every card" do
+    radix = ShardFactory.create &.name("radix")
+    router = ShardFactory.create &.name("router")
+    app = ShardFactory.create &.name("app")
+
+    router_version = ShardVersionFactory.create &.shard_id(router.id)
+    DependencyFactory.create &.shard_version_id(router_version.id).dependent_shard_id(radix.id)
+
+    app_version = ShardVersionFactory.create &.shard_id(app.id)
+    DependencyFactory.create &.shard_version_id(app_version.id).dependent_shard_id(router.id)
+
+    response = BrowserClient.exec(Shards::Index)
+
+    response.status_code.should eq(200)
+    # radix: one shard.yml names it, two projects end up carrying it.
+    response.body.should contain("1 direct")
+    response.body.should contain(", 2 with indirect")
+    # And the noun that makes the pair legible to a screen reader sits between
+    # the two figures, so the second one is never announced as "with indirect
+    # dependents", which would be the wrong number.
+    response.body.should contain("1 direct<span class=\"visually-hidden\"> dependents</span>, 2 with indirect")
+  end
+
   it "distinguishes an unfetched star count from a measured zero" do
     ShardFactory.create &.name("never-fetched")
     ShardFactory.create &.name("measured-at-zero").github_stars(0)

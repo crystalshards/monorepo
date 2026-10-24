@@ -2,7 +2,7 @@ class Shards::IndexPage < MainLayout
   needs shards : Array(Shard)
   # Counted once for the whole page by the action. Cards never resolve their
   # own, which is what keeps a listing at a fixed number of queries.
-  needs dependent_counts : Hash(Int64, Int32)
+  needs dependent_counts : Hash(Int64, ShardPopularity::DependentCounts)
   needs query : String?
   needs sort : String
   needs license : String?
@@ -60,7 +60,7 @@ class Shards::IndexPage < MainLayout
           @shards.each do |shard|
             mount ShardCard,
               shard: shard,
-              dependent_count: @dependent_counts.fetch(shard.id, 0)
+              dependent_count: @dependent_counts.fetch(shard.id, ShardPopularity::DependentCounts::NONE)
           end
         end
 

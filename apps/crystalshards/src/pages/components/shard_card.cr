@@ -6,7 +6,7 @@ class ShardCard < Lucky::BaseComponent
   # Passed in, never resolved here. A card that counted its own dependents
   # would be an N+1 that grows with the length of the listing, so the action
   # counts the whole page in one query and hands cards the answer.
-  needs dependent_count : Int32
+  needs dependent_count : ShardPopularity::DependentCounts
 
   def render
     article class: "shard-card" do
@@ -69,12 +69,29 @@ class ShardCard < Lucky::BaseComponent
         # stars this can never be unknown: zero dependents is a measured fact.
         # There is no downloads figure because nothing is downloaded from this
         # registry, so that counter could only ever have read zero.
+        #
+        # Both figures, as one pair, because that is what they are. Direct is
+        # who named this shard on purpose; the second number is every shard
+        # that ends up carrying it, most of which inherited it from something
+        # else. Printing only one makes a small deliberate following and a
+        # large inherited one look like the same kind of popularity, and a
+        # reader comparing two cards cannot tell which they are looking at.
+        #
+        # "with indirect", never "indirect": the second figure INCLUDES the
+        # first, and a reader who took it for the indirect-only count would be
+        # reading a number that is not on the page.
+        #
+        # The noun is hidden mid-phrase rather than appended, so the visible
+        # text is the compact "2 direct, 4 with indirect" while assistive tech
+        # is read "2 direct dependents, 4 with indirect". Appending it would
+        # have said "4 with indirect dependents", which is the wrong number.
         span class: "shard-dependents" do
           tag "i", class: "fa-solid fa-diagram-project icon", "aria-hidden": "true"
-          text "#{@dependent_count} "
+          text "#{@dependent_count.direct} direct"
           span class: "visually-hidden" do
-            text "dependents"
+            text " dependents"
           end
+          text ", #{@dependent_count.reach} with indirect"
         end
 
         # Straight to the API documentation, from any listing. Present whether

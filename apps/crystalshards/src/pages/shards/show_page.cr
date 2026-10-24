@@ -24,7 +24,9 @@ class Shards::ShowPage < MainLayout
   # The parsed shard.yml at the selected version. nil means nothing is indexed
   # for it, which is a statement the page makes rather than a blank it draws.
   needs manifest : StoredManifest?
-  needs dependent_count : Int32
+  # Direct dependents and reach, resolved together so the page cannot show one
+  # figure computed from a graph the other never saw.
+  needs dependent_count : ShardPopularity::DependentCounts
   needs dependents : Array(Shard)
 
   def page_title
@@ -96,11 +98,18 @@ class Shards::ShowPage < MainLayout
 
   # Stars and dependents, and nothing that cannot be true.
   #
-  # The asymmetry between them is the point. Stars come from a fetch against
-  # the host that may not have happened, so nil means unknown and is rendered
-  # as unknown; a zero is a real zero somebody can act on. Dependents are
-  # counted in our own tables, so they can never be unknown and zero is always
-  # the truth.
+  # The asymmetry between stars and dependents is the point. Stars come from a
+  # fetch against the host that may not have happened, so nil means unknown and
+  # is rendered as unknown; a zero is a real zero somebody can act on.
+  # Dependents are counted in our own tables, so they can never be unknown and
+  # zero is always the truth.
+  #
+  # Two dependent figures, never one. Direct says how many maintainers chose
+  # this on purpose; reach says how many shards end up carrying it, most of
+  # which never named it. A single number hides which kind of popularity a
+  # shard has, and the two are not interchangeable when comparing two of them.
+  # The labels are written out rather than abbreviated, because a legend the
+  # reader has to find is a legend that does not work.
   private def render_stats
     div class: "shard-stats-block" do
       div class: "stat-item" do
@@ -122,9 +131,17 @@ class Shards::ShowPage < MainLayout
       div class: "stat-item" do
         tag "i", class: "fa-solid fa-diagram-project icon", "aria-hidden": "true"
         strong do
-          text @dependent_count.to_s
+          text @dependent_count.direct.to_s
         end
-        text @dependent_count == 1 ? " dependent" : " dependents"
+        text @dependent_count.direct == 1 ? " direct dependent" : " direct dependents"
+      end
+
+      div class: "stat-item" do
+        tag "i", class: "fa-solid fa-sitemap icon", "aria-hidden": "true"
+        strong do
+          text @dependent_count.reach.to_s
+        end
+        text @dependent_count.reach == 1 ? " dependent including indirect" : " dependents including indirect"
       end
 
       div class: "stat-item" do
@@ -693,10 +710,16 @@ class Shards::ShowPage < MainLayout
   # The other half of popularity, and the half a bare number cannot show. A
   # count with nothing behind it is the dead end this page exists to stop
   # being, so the dependents are named and linked.
+  #
+  # These are the DIRECT dependents, the ones whose shard.yml names this shard,
+  # which is the only set that can be named honestly: the shards that inherit
+  # it are reached through somebody else's manifest and would be a misleading
+  # thing to list here. The footer accounts for them by number instead, so the
+  # reach figure in the stats block has a visible explanation on the page.
   private def render_dependents_section
     section class: "sidebar-section" do
       h3 do
-        text "Dependents"
+        text "Direct dependents"
       end
 
       if @dependents.empty?
@@ -714,10 +737,21 @@ class Shards::ShowPage < MainLayout
           end
         end
 
-        remaining = @dependent_count - @dependents.size
+        remaining = @dependent_count.direct - @dependents.size
         if remaining > 0
           para class: "version-list-footer" do
             text "and #{remaining} more"
+          end
+        end
+
+        inherited = @dependent_count.reach - @dependent_count.direct
+        if inherited > 0
+          para class: "version-list-footer" do
+            if inherited == 1
+              text "1 more shard depends on this through one of the above."
+            else
+              text "#{inherited} more shards depend on this through one of the above."
+            end
           end
         end
       end
