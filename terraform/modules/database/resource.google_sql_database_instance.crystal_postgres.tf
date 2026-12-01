@@ -15,8 +15,8 @@
 # so no address anywhere is permitted to open a TCP connection, and require_ssl
 # rejects anything unencrypted that somehow tried. The only identities that can
 # reach this instance at all are the service accounts holding
-# roles/cloudsql.client, which are the four application services, the four
-# migration Jobs, and nothing else. docs-build in particular holds no such role.
+# roles/cloudsql.client, including the external newsletter service account.
+# docs-build in particular holds no such role.
 #
 # Connection budget. Cloud Run gives every instance of every service its own
 # pool, so the ceiling is the product of instances and pool size, not the sum.
@@ -31,9 +31,10 @@
 #   discover-shards     1 task x 1 pool x 2                            =  2
 #   warm-popular-docs   1 task x 2 pools x 2                           =  4
 #   docs-status-reconcile 1 task x 2 pools x 2                         =  4
+#   newsletter (iyi-lang) 1 instance x 1 pool x 2                     =  2
 #   Cloud SQL reserved superuser connections (PostgreSQL default)       =  3
-#                                                                total   81
-# against max_connections 90 (9 headroom).
+#                                                                total   83
+# against max_connections 90 (7 headroom).
 #
 # Measured production usage over 30 days (2026-08-26 to 2026-09-25) justifies
 # these numbers. crystaldocs keeps its 5 instances because it reached 5 in that

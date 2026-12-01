@@ -27,4 +27,8 @@ locals {
     "crystalgigs",
     "crystalbits",
   ])
+
+  # Database for iyi-newsletter@iyi-lang: no site or migration Job, and not
+  # part of database_apps, which drives the monorepo's site-specific resources.
+  external_database_apps = toset(["newsletter"])
 }
