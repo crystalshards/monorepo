@@ -25,6 +25,8 @@ class Api::Docs::Suggestions < ApiAction
           name:       suggestion.name,
           repository: suggestion.repository,
           path:       suggestion.path,
+          stars:      suggestion.stars,
+          forks:      suggestion.forks,
         }
       end,
     })

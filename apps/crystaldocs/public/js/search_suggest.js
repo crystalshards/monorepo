@@ -137,6 +137,17 @@
       input.setAttribute("aria-expanded", "true");
     }
 
+    // 1234 reads "1.2K". Compact so a popular repository does not widen the
+    // row, and so the figures stay comparable down the list.
+    var compact =
+      typeof Intl !== "undefined" && Intl.NumberFormat
+        ? new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
+        : null;
+
+    function formatCount(value) {
+      return compact ? compact.format(value) : String(value);
+    }
+
     function row(suggestion, index) {
       var option = document.createElement("li");
       option.id = listbox.id + "-option-" + index;
@@ -160,6 +171,46 @@
         slug.className = "search-suggestion-slug";
         slug.textContent = suggestion.repository;
         option.appendChild(slug);
+      }
+
+      // Stars and forks, which tell two repositories sharing a name apart at a
+      // glance. A null count means the registry has not fetched it, so that
+      // figure is left out rather than shown as 0: "0 stars" is a claim about
+      // the repository and "not fetched" is a fact about us. Placed after the
+      // slug in the DOM so a screen reader gets name, repository, then
+      // figures; the stylesheet puts it beside the name.
+      var figures = [
+        ["fa-star", suggestion.stars, "stars"],
+        ["fa-code-fork", suggestion.forks, "forks"],
+      ].filter(function (figure) {
+        return typeof figure[1] === "number";
+      });
+
+      if (figures.length > 0) {
+        var stats = document.createElement("span");
+        stats.className = "search-suggestion-stats";
+
+        figures.forEach(function (figure) {
+          var item = document.createElement("span");
+
+          var glyph = document.createElement("i");
+          glyph.className = "fa-solid " + figure[0];
+          glyph.setAttribute("aria-hidden", "true");
+          item.appendChild(glyph);
+
+          var count = document.createElement("span");
+          count.textContent = " " + formatCount(figure[1]);
+          item.appendChild(count);
+
+          var label = document.createElement("span");
+          label.className = "visually-hidden";
+          label.textContent = " " + figure[2];
+          item.appendChild(label);
+
+          stats.appendChild(item);
+        });
+
+        option.appendChild(stats);
       }
 
       return option;

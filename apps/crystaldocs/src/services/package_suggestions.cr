@@ -23,7 +23,11 @@ module CrystalDocs
       # the standard library and the rows predating host qualified identity,
       # which have nothing to qualify.
       repository : String?,
-      path : String
+      path : String,
+      # What the registry holds, nil when it has not fetched them. Nil is
+      # "unknown" and must not be shown as zero.
+      stars : Int32? = nil,
+      forks : Int32? = nil
 
     # Two characters. One is not a guess about anything: it prefixes a large
     # fraction of the registry, and the eight rows the ordering happens to pick
@@ -46,6 +50,8 @@ module CrystalDocs
           name: suggestion.name,
           repository: suggestion.slug,
           path: PackagePaths.package_path(key),
+          stars: suggestion.stars,
+          forks: suggestion.forks,
         )
       end
     end
