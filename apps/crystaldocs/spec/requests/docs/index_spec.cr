@@ -156,6 +156,40 @@ describe Docs::Index do
     positions.should eq(positions.sort)
   end
 
+  # Four repositories publish a shard called kemal, so an exact name match is
+  # a tie, and the tiebreak used to be the row id: a fork with no stars led
+  # kemalcr/kemal. Stars settle it, and only while searching.
+  it "lists the most starred repository first among shards sharing the searched name" do
+    StubRegistryPackages.new
+      .publish("github.com/a-fork/kemal", "kemal", stars: 1)
+      .publish("github.com/sdogruyol/kemal", "kemal", stars: 40)
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 3500)
+      .install
+
+    body = BrowserClient.exec(Docs::Index.with(query: "kemal")).body
+
+    positions = [
+      "github.com/kemalcr/kemal",
+      "github.com/sdogruyol/kemal",
+      "github.com/a-fork/kemal",
+    ].map { |slug| body.index(%(href="/docs/_/#{slug})) || -1 }
+
+    positions.all? { |position| position >= 0 }.should be_true
+    positions.should eq(positions.sort)
+  end
+
+  it "keeps browsing in name order, whatever the stars" do
+    StubRegistryPackages.new
+      .publish("github.com/someone/alpha", "alpha", stars: 1)
+      .publish("github.com/someone/zulu", "zulu", stars: 9000)
+      .install
+
+    body = BrowserClient.exec(Docs::Index).body
+
+    body.index(%(href="/docs/_/github.com/someone/alpha")).not_nil!
+      .should be < body.index(%(href="/docs/_/github.com/someone/zulu")).not_nil!
+  end
+
   it "reports the number of matches the registry found" do
     StubRegistryPackages.new
       .publish("github.com/kemalcr/kemal", "kemal")

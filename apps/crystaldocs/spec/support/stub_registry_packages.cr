@@ -26,6 +26,11 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
   # against a stub that resolves differently from the query it stands in for.
   getter declarations : Hash(String, Declaration)
 
+  # GitHub stars per package key, which only the catalogue's search order
+  # reads. Kept beside the packages rather than on `Package`, because the
+  # real lookup does not select the column.
+  getter stars : Hash(String, Int32) = {} of String => Int32
+
   # Whether the registry answers at all. False is the "no registry configured,
   # or it could not be reached" case, which is a different answer from "no such
   # package" and the routes treat it differently.
@@ -92,7 +97,7 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     return Catalogue.unavailable unless reachable?
 
     matched = @packages.values.select { |package| matches?(package, term) }
-      .sort_by { |package| {relevance(package, term), documented.includes?(package.slug) ? 0 : 1, package.name, package.slug} }
+      .sort_by { |package| {relevance(package, term), documented.includes?(package.slug) ? 0 : 1, popularity(package, term), package.name, package.slug} }
 
     listings = matched[offset, limit]? || [] of Package
 
@@ -178,6 +183,15 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     end
   end
 
+  # The `popularity` column of `CATALOGUE_SQL`: negated stars while searching,
+  # so a sort ascending reads highest first, and 0 for every row when browsing.
+  private def popularity(package : Package, term : String?) : Int32
+    needle = term.try(&.strip)
+    return 0 if needle.nil? || needle.empty?
+
+    -(@stars[package.slug]? || 0)
+  end
+
   # Stands in for `shards.latest_version`, which the registry writes when it
   # indexes a shard.
   #
@@ -211,7 +225,10 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     # do not care which commit a release names and defaulting to empty
     # keeps every one of them unchanged.
     commit_shas : Hash(String, String) = {} of String => String,
+    stars : Int32? = nil,
   ) : StubRegistryPackages
+    @stars[slug] = stars if stars
+
     @packages[slug] = Package.new(
       slug: slug,
       name: name,

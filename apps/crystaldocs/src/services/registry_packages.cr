@@ -263,6 +263,12 @@ module CrystalDocs
     # the reader named. The comparisons use strpos and starts_with rather than
     # LIKE so that `%` and `_` in the term mean themselves. With no term every
     # row is rank 0 and the browse order above is untouched.
+    #
+    # Within a rank, and only while searching, stars come next. Several
+    # repositories publish a shard under the same name, so "kemal" is an exact
+    # name match for four of them, and the id tiebreak put a fork with no
+    # stars ahead of kemalcr/kemal. `popularity` is 0 for every row when there
+    # is no term, which leaves browsing in name order.
     CATALOGUE_SQL = <<-SQL
       WITH filtered AS (
         SELECT shards.id, shards.canonical_slug, shards.name,
@@ -276,7 +282,8 @@ module CrystalDocs
                  WHEN strpos(lower(shards.name), lower($5::text)) > 0 THEN 2
                  WHEN strpos(lower(COALESCE(shards.canonical_slug, '')), lower($5::text)) > 0 THEN 3
                  ELSE 4
-               END AS relevance
+               END AS relevance,
+               (CASE WHEN $5::text IS NULL THEN 0 ELSE COALESCE(shards.github_stars, 0) END) AS popularity
         FROM shards
         WHERE #{CATALOGUE_WHERE}
       ),
@@ -285,14 +292,15 @@ module CrystalDocs
       ),
       page AS (
         SELECT * FROM filtered
-        ORDER BY filtered.relevance ASC, filtered.documented DESC, filtered.name ASC, filtered.id ASC
+        ORDER BY filtered.relevance ASC, filtered.documented DESC, filtered.popularity DESC,
+                 filtered.name ASC, filtered.id ASC
         LIMIT $2 OFFSET $3
       )
       SELECT counted.total, page.canonical_slug, page.name,
              page.description, page.repository_url, page.latest_version
       FROM counted
       LEFT JOIN page ON true
-      ORDER BY page.relevance ASC, page.documented DESC, page.name ASC, page.id ASC
+      ORDER BY page.relevance ASC, page.documented DESC, page.popularity DESC, page.name ASC, page.id ASC
       SQL
 
     # The typeahead's query, and deliberately not a narrower `CATALOGUE_SQL`.
