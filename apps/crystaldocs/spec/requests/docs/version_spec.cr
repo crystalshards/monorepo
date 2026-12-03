@@ -8,8 +8,9 @@ describe Docs::Version do
       .version("1.0.0")
       .build_status("success")
 
-    # Note: This test assumes MinIO is configured and has test data
-    # In a real environment, you'd mock the storage service
+    # Storage is stubbed so this does not depend on what an object store
+    # happens to hold: CI's store answers this version with a 500.
+    StubDocsStorage.holding.install
     response = BrowserClient.exec(Docs::Version.with(package_name: "test-package", version: "1.0.0"))
 
     response.status_code.should eq(200)
@@ -54,6 +55,8 @@ describe Docs::Version do
     version2 = DocVersionFactory.create &.doc_id(doc.id)
       .version("2.0.0")
 
+    StubDocsStorage.holding.install
+
     response = BrowserClient.exec(Docs::Version.with(package_name: "test-package", version: "1.0.0"))
     response.status_code.should eq(200)
     response.body.should contain("Version:")
@@ -71,6 +74,8 @@ describe Docs::Version do
 
     version = DocVersionFactory.create &.doc_id(doc.id)
       .version("1.0.0")
+
+    StubDocsStorage.holding.install
 
     response = BrowserClient.exec(Docs::Version.with(package_name: "test-package", version: "1.0.0"))
 
@@ -167,6 +172,8 @@ describe Docs::Version do
 
     doc = DocFactory.create &.package_name("test-package")
     DocVersionFactory.create &.doc_id(doc.id).version("1.0.0").build_status("success")
+
+    StubDocsStorage.holding.install
 
     response = BrowserClient.exec(Docs::Version.with(package_name: "test-package", version: "1.0.0"))
 
