@@ -178,6 +178,18 @@ describe Docs::Index do
     positions.should eq(positions.sort)
   end
 
+  it "lists the most depended on repository ahead of a more starred one sharing the name" do
+    StubRegistryPackages.new
+      .publish("github.com/hyped/kemal", "kemal", stars: 9000, dependents: 0)
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 100, dependents: 50)
+      .install
+
+    body = BrowserClient.exec(Docs::Index.with(query: "kemal")).body
+
+    body.index(%(href="/docs/_/github.com/kemalcr/kemal")).not_nil!
+      .should be < body.index(%(href="/docs/_/github.com/hyped/kemal")).not_nil!
+  end
+
   it "keeps browsing in name order, whatever the stars" do
     StubRegistryPackages.new
       .publish("github.com/someone/alpha", "alpha", stars: 1)
