@@ -215,6 +215,20 @@ module CrystalDocs
       )
       SQL
 
+    # How many other shards declare a dependency on this one, which is what
+    # crystalshards ranks by first (`ShardPopularity::DependentsOrder`) and is
+    # repeated here so the two sites agree on which repository is the popular
+    # one. Distinct shards rather than edges, because the table holds one edge
+    # per version and a depender with eight releases would otherwise count
+    # eight times; a shard's own dependency on itself is not a dependent.
+    DEPENDENTS_SQL = <<-SQL.squeeze(" ").gsub("\n", " ").strip
+      (SELECT COUNT(DISTINCT sv.shard_id)
+       FROM dependencies d
+       JOIN shard_versions sv ON sv.id = d.shard_version_id
+       WHERE d.dependent_shard_id = shards.id
+         AND sv.shard_id <> shards.id)
+      SQL
+
     # The page and the total it was drawn from, in one statement.
     #
     # One query per page of results, so the cost of browsing does not scale
@@ -264,11 +278,13 @@ module CrystalDocs
     # LIKE so that `%` and `_` in the term mean themselves. With no term every
     # row is rank 0 and the browse order above is untouched.
     #
-    # Within a rank, and only while searching, stars come next. Several
-    # repositories publish a shard under the same name, so "kemal" is an exact
-    # name match for four of them, and the id tiebreak put a fork with no
-    # stars ahead of kemalcr/kemal. `popularity` is 0 for every row when there
-    # is no term, which leaves browsing in name order.
+    # Within a rank, and only while searching, popularity comes next, defined
+    # as crystalshards defines it: how many other shards depend on this one,
+    # then GitHub stars. Several repositories publish a shard under the same
+    # name, so "kemal" is an exact name match for four of them, and the id
+    # tiebreak put a fork with no stars ahead of kemalcr/kemal. `dependents`
+    # and `popularity` are 0 for every row when there is no term, which leaves
+    # browsing in name order.
     CATALOGUE_SQL = <<-SQL
       WITH filtered AS (
         SELECT shards.id, shards.canonical_slug, shards.name,
@@ -283,6 +299,7 @@ module CrystalDocs
                  WHEN strpos(lower(COALESCE(shards.canonical_slug, '')), lower($5::text)) > 0 THEN 3
                  ELSE 4
                END AS relevance,
+               (CASE WHEN $5::text IS NULL THEN 0 ELSE #{DEPENDENTS_SQL} END) AS dependents,
                (CASE WHEN $5::text IS NULL THEN 0 ELSE COALESCE(shards.github_stars, 0) END) AS popularity
         FROM shards
         WHERE #{CATALOGUE_WHERE}
@@ -292,7 +309,8 @@ module CrystalDocs
       ),
       page AS (
         SELECT * FROM filtered
-        ORDER BY filtered.relevance ASC, filtered.documented DESC, filtered.popularity DESC,
+        ORDER BY filtered.relevance ASC, filtered.documented DESC, filtered.dependents DESC,
+                 filtered.popularity DESC,
                  filtered.name ASC, filtered.id ASC
         LIMIT $2 OFFSET $3
       )
@@ -300,7 +318,8 @@ module CrystalDocs
              page.description, page.repository_url, page.latest_version
       FROM counted
       LEFT JOIN page ON true
-      ORDER BY page.relevance ASC, page.documented DESC, page.popularity DESC, page.name ASC, page.id ASC
+      ORDER BY page.relevance ASC, page.documented DESC, page.dependents DESC,
+               page.popularity DESC, page.name ASC, page.id ASC
       SQL
 
     # The typeahead's query, and deliberately not a narrower `CATALOGUE_SQL`.
@@ -316,17 +335,35 @@ module CrystalDocs
     # for the same reason: a prefix of a description is not something anybody
     # types into a search box.
     #
-    # Alphabetical, with the primary key breaking ties, and no documented-first
-    # term. The catalogue leads with documented packages because a browser is
-    # being shown where to start; a reader typing a name already knows which
-    # package they want, and that ordering costs a scan of every built package
-    # in the other database, which is not a per-keystroke price.
+    # Ordered by how the row matched, then by stars, then by name with the
+    # primary key breaking ties, and no documented-first term. The catalogue
+    # leads with documented packages because a browser is being shown where to
+    # start; a reader typing a name already knows which package they want, and
+    # that ordering costs a scan of every built package in the other database,
+    # which is not a per-keystroke price.
+    #
+    # Match first: an exact name, then a name prefix, then a slug prefix. Then
+    # popularity as crystalshards defines it, dependents and then stars,
+    # because several repositories publish a shard under one name and typing
+    # "kemal" offered `kiinoda/renzu` ahead of `kemalcr/kemal` when row id
+    # decided. NULLS LAST on stars, so a shard whose stars were never fetched
+    # cannot outrank a measured one. `$3` is the term unescaped, for the
+    # equality; `$1` is the escaped LIKE pattern. The dependents count runs
+    # over the prefix matches only, which is the same bounded range the WHERE
+    # reads.
     SUGGEST_SQL = <<-SQL
       SELECT shards.canonical_slug, shards.name
       FROM shards
       WHERE lower(shards.name) LIKE $1
          OR lower(shards.canonical_slug) LIKE $1
-      ORDER BY shards.name ASC, shards.id ASC
+      ORDER BY CASE
+                 WHEN lower(shards.name) = $3::text THEN 0
+                 WHEN lower(shards.name) LIKE $1 THEN 1
+                 ELSE 2
+               END ASC,
+               #{DEPENDENTS_SQL} DESC,
+               shards.github_stars DESC NULLS LAST,
+               shards.name ASC, shards.id ASC
       LIMIT $2
       SQL
 
@@ -498,6 +535,7 @@ module CrystalDocs
         SUGGEST_SQL,
         pattern,
         limit,
+        term.strip.downcase,
         as: {String?, String}
       ).map { |(slug, name)| Suggestion.new(slug: slug, name: name) }
     rescue ex

@@ -86,6 +86,53 @@ describe Api::Docs::Suggestions do
     suggestion["repository"].should eq("github.com/kemalcr/kemal")
   end
 
+  # Four repositories publish a shard called kemal, so the name alone cannot
+  # order them, and the row id used to: typing "kemal" offered a fork first.
+  it "offers the most starred repository first among shards sharing a name" do
+    StubRegistryPackages.new
+      .publish("github.com/kiinoda/renzu", "kemal")
+      .publish("github.com/sdogruyol/kemal", "kemal", stars: 40)
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 3500)
+      .install
+
+    response = ApiClient.exec(Api::Docs::Suggestions.with(query: "kemal"))
+
+    slugs = JSON.parse(response.body)["suggestions"].as_a.map(&.["repository"].as_s)
+    slugs.should eq([
+      "github.com/kemalcr/kemal",
+      "github.com/sdogruyol/kemal",
+      "github.com/kiinoda/renzu",
+    ])
+  end
+
+  it "offers the exact name before a more starred name that only starts with it" do
+    StubRegistryPackages.new
+      .publish("github.com/kemalcr/kemal-session", "kemal-session", stars: 9000)
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 10)
+      .install
+
+    response = ApiClient.exec(Api::Docs::Suggestions.with(query: "kemal"))
+
+    suggestion_names(response).should eq(["kemal", "kemal-session"])
+  end
+
+  # Popularity is crystalshards' definition: dependents first, stars second.
+  # A heavily starred repository nothing builds on does not outrank the one
+  # other shards depend on.
+  it "offers the most depended on repository ahead of a more starred one" do
+    StubRegistryPackages.new
+      .publish("github.com/hyped/kemal", "kemal", stars: 9000, dependents: 0)
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 100, dependents: 50)
+      .install
+
+    response = ApiClient.exec(Api::Docs::Suggestions.with(query: "kemal"))
+
+    JSON.parse(response.body)["suggestions"].as_a.map(&.["repository"].as_s).should eq([
+      "github.com/kemalcr/kemal",
+      "github.com/hyped/kemal",
+    ])
+  end
+
   # Deliberately unlike `Api::Docs::Index`, which answers 503 rather than an
   # empty catalogue because an empty list there is a claim that no such shard
   # exists and a client would cache it. Nothing caches this, nothing reads

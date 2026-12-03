@@ -26,10 +26,11 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
   # against a stub that resolves differently from the query it stands in for.
   getter declarations : Hash(String, Declaration)
 
-  # GitHub stars per package key, which only the catalogue's search order
-  # reads. Kept beside the packages rather than on `Package`, because the
-  # real lookup does not select the column.
+  # GitHub stars and dependent counts per package key, which only the search
+  # orders read. Kept beside the packages rather than on `Package`, because
+  # the real lookup does not select either.
   getter stars : Hash(String, Int32) = {} of String => Int32
+  getter dependents : Hash(String, Int32) = {} of String => Int32
 
   # Whether the registry answers at all. False is the "no registry configured,
   # or it could not be reached" case, which is a different answer from "no such
@@ -144,7 +145,11 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
         package.name.downcase.starts_with?(needle) ||
           package.slug.downcase.starts_with?(needle)
       end
-      .sort_by { |package| {package.name, package.slug} }
+      .sort_by do |package|
+        name = package.name.downcase
+        rank = name == needle ? 0 : (name.starts_with?(needle) ? 1 : 2)
+        {rank, popularity(package, needle), package.name, package.slug}
+      end
       .first(limit)
       .map { |package| Suggestion.new(slug: package.slug, name: package.name) }
   end
@@ -183,13 +188,14 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     end
   end
 
-  # The `popularity` column of `CATALOGUE_SQL`: negated stars while searching,
-  # so a sort ascending reads highest first, and 0 for every row when browsing.
-  private def popularity(package : Package, term : String?) : Int32
+  # The `dependents` and `popularity` columns of `CATALOGUE_SQL`, negated so an
+  # ascending sort reads most depended on first, then most starred. Every row
+  # scores {0, 0} when browsing.
+  private def popularity(package : Package, term : String?) : Tuple(Int32, Int32)
     needle = term.try(&.strip)
-    return 0 if needle.nil? || needle.empty?
+    return {0, 0} if needle.nil? || needle.empty?
 
-    -(@stars[package.slug]? || 0)
+    {-(@dependents[package.slug]? || 0), -(@stars[package.slug]? || 0)}
   end
 
   # Stands in for `shards.latest_version`, which the registry writes when it
@@ -226,8 +232,10 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     # keeps every one of them unchanged.
     commit_shas : Hash(String, String) = {} of String => String,
     stars : Int32? = nil,
+    dependents : Int32? = nil,
   ) : StubRegistryPackages
     @stars[slug] = stars if stars
+    @dependents[slug] = dependents if dependents
 
     @packages[slug] = Package.new(
       slug: slug,
