@@ -102,6 +102,17 @@ class ShardQuery < Shard::BaseQuery
       .updated_at.desc_order
   end
 
+  # A search leads with how well the name matches the term, so searching for
+  # "kemal" returns the shard called kemal before shards that mention it.
+  # Popularity still orders everything within a rank. Only the default listing
+  # uses this: a reader who picked another sort asked for that order.
+  def by_relevance(term : String?)
+    stripped = term.try(&.strip)
+    return self if stripped.nil? || stripped.empty?
+
+    self.order_by(ShardPopularity::RelevanceOrder.new(stripped))
+  end
+
   def by_dependents(direction : String? = nil)
     heading = direction == "asc" ? Avram::OrderBy::Direction::ASC : Avram::OrderBy::Direction::DESC
 

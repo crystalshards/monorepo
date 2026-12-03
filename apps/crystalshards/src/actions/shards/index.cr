@@ -40,7 +40,9 @@ class Shards::Index < BrowserAction
       end
     end
 
-    paginated_shards = filtered
+    ordered = sort == "popular" ? filtered.by_relevance(query) : filtered
+
+    paginated_shards = ordered
       .sort_by_column(sort)
       .limit(per_page)
       .offset((page - 1) * per_page)

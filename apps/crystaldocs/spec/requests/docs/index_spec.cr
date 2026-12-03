@@ -133,6 +133,29 @@ describe Docs::Index do
     response.body.should_not contain("postgres-driver")
   end
 
+  # Alphabetical order put every package that merely contained the word ahead
+  # of the one the reader named: "amber-kemal" and "ameba-kemal" sort before
+  # "kemal". A search leads with the closest name match.
+  it "lists the package named in the search before packages that only contain the word" do
+    StubRegistryPackages.new
+      .publish("github.com/someone/amber-kemal", "amber-kemal", description: "kemal helpers")
+      .publish("github.com/someone/ameba-kemal", "ameba-kemal")
+      .publish("github.com/someone/kemal-session", "kemal-session")
+      .publish("github.com/kemalcr/kemal", "kemal")
+      .install
+
+    body = BrowserClient.exec(Docs::Index.with(query: "kemal")).body
+
+    positions = [
+      "github.com/kemalcr/kemal",
+      "github.com/someone/kemal-session",
+      "github.com/someone/amber-kemal",
+    ].map { |slug| body.index(%(href="/docs/_/#{slug})) || -1 }
+
+    positions.all? { |position| position >= 0 }.should be_true
+    positions.should eq(positions.sort)
+  end
+
   it "reports the number of matches the registry found" do
     StubRegistryPackages.new
       .publish("github.com/kemalcr/kemal", "kemal")

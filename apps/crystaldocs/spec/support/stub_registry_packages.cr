@@ -81,8 +81,8 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
   #
   # Ordering, the search arm and the offset window are reproduced here because
   # they are what the examples are about. They mirror `CATALOGUE_SQL`:
-  # documented packages first, then name ascending with a stable tiebreaker,
-  # matching on slug, name or description.
+  # match relevance first, then documented packages, then name ascending with
+  # a stable tiebreaker, matching on slug, name or description.
   #
   # The documented arm has to be mirrored too. Without it this stub would
   # order by name alone, and the examples that assert a documented package
@@ -92,7 +92,7 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     return Catalogue.unavailable unless reachable?
 
     matched = @packages.values.select { |package| matches?(package, term) }
-      .sort_by { |package| {documented.includes?(package.slug) ? 0 : 1, package.name, package.slug} }
+      .sort_by { |package| {relevance(package, term), documented.includes?(package.slug) ? 0 : 1, package.name, package.slug} }
 
     listings = matched[offset, limit]? || [] of Package
 
@@ -155,6 +155,27 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     package.name.downcase.includes?(needle) ||
       package.slug.downcase.includes?(needle) ||
       !!package.description.try(&.downcase.includes?(needle))
+  end
+
+  # The `relevance` column of `CATALOGUE_SQL`: exact name, name prefix, name
+  # contains, slug contains, anything else. Every row ranks 0 with no term.
+  private def relevance(package : Package, term : String?) : Int32
+    needle = term.try(&.strip.downcase)
+    return 0 if needle.nil? || needle.empty?
+
+    name = package.name.downcase
+
+    if name == needle
+      0
+    elsif name.starts_with?(needle)
+      1
+    elsif name.includes?(needle)
+      2
+    elsif package.slug.downcase.includes?(needle)
+      3
+    else
+      4
+    end
   end
 
   # Stands in for `shards.latest_version`, which the registry writes when it
