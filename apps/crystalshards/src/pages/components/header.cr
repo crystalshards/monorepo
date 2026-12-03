@@ -26,9 +26,9 @@ class Header < Lucky::BaseComponent
           a href: "https://crystaldocs.org", class: "nav-link", target: "_blank", rel: "noopener" do
             text "Documentation"
           end
-          a href: "/api/health", class: "nav-link" do
-            text "API"
-          end
+          # No "API" link: it pointed at /api/health, which returns a health
+          # JSON blob and is not somewhere a reader benefits from landing. An
+          # HTML API reference is not something this app ships.
         end
       end
     end
