@@ -116,6 +116,36 @@ describe Api::Docs::Suggestions do
     suggestion_names(response).should eq(["kemal", "kemal-session"])
   end
 
+  # The dropdown shows these beside the name, so the payload has to carry them.
+  it "carries each repository's stars and forks" do
+    StubRegistryPackages.new
+      .publish("github.com/kemalcr/kemal", "kemal", stars: 3500, forks: 280)
+      .install
+
+    response = ApiClient.exec(Api::Docs::Suggestions.with(query: "kemal"))
+
+    suggestion = JSON.parse(response.body)["suggestions"].as_a.first
+    suggestion["stars"].as_i.should eq(3500)
+    suggestion["forks"].as_i.should eq(280)
+  end
+
+  # Nil is "the registry has not fetched this", which is not a count of zero,
+  # and the client leaves the figure out instead of printing "0".
+  it "reports a figure the registry has not fetched as null, never zero" do
+    StubRegistryPackages.new
+      .publish("github.com/kiinoda/renzu", "kemal")
+      .publish("github.com/sdogruyol/kemal", "kemal", stars: 0)
+      .install
+
+    response = ApiClient.exec(Api::Docs::Suggestions.with(query: "kemal"))
+
+    by_slug = JSON.parse(response.body)["suggestions"].as_a.to_h { |s| {s["repository"].as_s, s} }
+    by_slug["github.com/kiinoda/renzu"]["stars"].raw.should be_nil
+    by_slug["github.com/kiinoda/renzu"]["forks"].raw.should be_nil
+    by_slug["github.com/sdogruyol/kemal"]["stars"].as_i.should eq(0)
+    by_slug["github.com/sdogruyol/kemal"]["forks"].raw.should be_nil
+  end
+
   # Popularity is crystalshards' definition: dependents first, stars second.
   # A heavily starred repository nothing builds on does not outrank the one
   # other shards depend on.

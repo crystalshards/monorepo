@@ -72,13 +72,17 @@ module CrystalDocs
       end
     end
 
-    # One offer from the typeahead: enough to draw a row and follow it, and
-    # nothing else. The card fields are all absent on purpose, because reading
-    # them would mean selecting and shipping five more columns per keystroke
-    # for a list that shows a name.
+    # One offer from the typeahead: enough to draw a row and follow it. The
+    # card fields stay absent on purpose, because reading them would mean
+    # shipping five more columns per keystroke for a list that shows a name.
+    # Stars and forks ride along because they tell two repositories sharing a
+    # name apart at a glance; both are nil when the registry has not fetched
+    # them, which is not the same as zero.
     record Suggestion,
       slug : String?,
-      name : String do
+      name : String,
+      stars : Int32? = nil,
+      forks : Int32? = nil do
       def key : String
         RegistryPackages.key(slug, name)
       end
@@ -352,7 +356,7 @@ module CrystalDocs
     # over the prefix matches only, which is the same bounded range the WHERE
     # reads.
     SUGGEST_SQL = <<-SQL
-      SELECT shards.canonical_slug, shards.name
+      SELECT shards.canonical_slug, shards.name, shards.github_stars, shards.github_forks
       FROM shards
       WHERE lower(shards.name) LIKE $1
          OR lower(shards.canonical_slug) LIKE $1
@@ -536,8 +540,8 @@ module CrystalDocs
         pattern,
         limit,
         term.strip.downcase,
-        as: {String?, String}
-      ).map { |(slug, name)| Suggestion.new(slug: slug, name: name) }
+        as: {String?, String, Int32?, Int32?}
+      ).map { |(slug, name, stars, forks)| Suggestion.new(slug: slug, name: name, stars: stars, forks: forks) }
     rescue ex
       Log.warn { "Could not read suggestions from the registry: #{ex.message}" }
       [] of Suggestion

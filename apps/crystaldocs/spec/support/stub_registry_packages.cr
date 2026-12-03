@@ -31,6 +31,7 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
   # the real lookup does not select either.
   getter stars : Hash(String, Int32) = {} of String => Int32
   getter dependents : Hash(String, Int32) = {} of String => Int32
+  getter forks : Hash(String, Int32) = {} of String => Int32
 
   # Whether the registry answers at all. False is the "no registry configured,
   # or it could not be reached" case, which is a different answer from "no such
@@ -151,7 +152,9 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
         {rank, popularity(package, needle), package.name, package.slug}
       end
       .first(limit)
-      .map { |package| Suggestion.new(slug: package.slug, name: package.name) }
+      .map do |package|
+        Suggestion.new(slug: package.slug, name: package.name, stars: @stars[package.slug]?, forks: @forks[package.slug]?)
+      end
   end
 
   private def matches?(package : Package, term : String?) : Bool
@@ -233,9 +236,11 @@ class StubRegistryPackages < CrystalDocs::RegistryPackages
     commit_shas : Hash(String, String) = {} of String => String,
     stars : Int32? = nil,
     dependents : Int32? = nil,
+    forks : Int32? = nil,
   ) : StubRegistryPackages
     @stars[slug] = stars if stars
     @dependents[slug] = dependents if dependents
+    @forks[slug] = forks if forks
 
     @packages[slug] = Package.new(
       slug: slug,
