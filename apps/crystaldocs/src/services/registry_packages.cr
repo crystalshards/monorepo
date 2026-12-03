@@ -254,12 +254,29 @@ module CrystalDocs
     #
     # An empty array is the neutral case rather than a special one: every row
     # scores the same and the order falls back to name.
+    #
+    # A search puts how well a row matches ahead of both. `$5` is the term as
+    # typed, and `relevance` ranks an exact name first, then a name that starts
+    # with it, then a name containing it, then a slug containing it, and last a
+    # row that only matched in its description. Without it a search for "kemal"
+    # sorted alphabetically, so every `amber-kemal-thing` led the one package
+    # the reader named. The comparisons use strpos and starts_with rather than
+    # LIKE so that `%` and `_` in the term mean themselves. With no term every
+    # row is rank 0 and the browse order above is untouched.
     CATALOGUE_SQL = <<-SQL
       WITH filtered AS (
         SELECT shards.id, shards.canonical_slug, shards.name,
                shards.description, shards.repository_url,
                shards.latest_version,
-               (COALESCE(shards.canonical_slug, shards.name) = ANY($4)) AS documented
+               (COALESCE(shards.canonical_slug, shards.name) = ANY($4)) AS documented,
+               CASE
+                 WHEN $5::text IS NULL THEN 0
+                 WHEN lower(shards.name) = lower($5::text) THEN 0
+                 WHEN starts_with(lower(shards.name), lower($5::text)) THEN 1
+                 WHEN strpos(lower(shards.name), lower($5::text)) > 0 THEN 2
+                 WHEN strpos(lower(COALESCE(shards.canonical_slug, '')), lower($5::text)) > 0 THEN 3
+                 ELSE 4
+               END AS relevance
         FROM shards
         WHERE #{CATALOGUE_WHERE}
       ),
@@ -268,14 +285,14 @@ module CrystalDocs
       ),
       page AS (
         SELECT * FROM filtered
-        ORDER BY filtered.documented DESC, filtered.name ASC, filtered.id ASC
+        ORDER BY filtered.relevance ASC, filtered.documented DESC, filtered.name ASC, filtered.id ASC
         LIMIT $2 OFFSET $3
       )
       SELECT counted.total, page.canonical_slug, page.name,
              page.description, page.repository_url, page.latest_version
       FROM counted
       LEFT JOIN page ON true
-      ORDER BY page.documented DESC, page.name ASC, page.id ASC
+      ORDER BY page.relevance ASC, page.documented DESC, page.name ASC, page.id ASC
       SQL
 
     # The typeahead's query, and deliberately not a narrower `CATALOGUE_SQL`.
@@ -412,6 +429,7 @@ module CrystalDocs
         limit,
         offset,
         documented,
+        term.try(&.strip).presence,
         as: {Int64, String?, String?, String?, String?, String?}
       )
 

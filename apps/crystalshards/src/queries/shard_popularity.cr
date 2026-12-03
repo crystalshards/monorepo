@@ -72,6 +72,50 @@ module ShardPopularity
     end
   end
 
+  # How closely a shard's name matches what the reader searched for, lowest
+  # first: an exact name, then a name that starts with the term, then a name
+  # containing it, then a slug containing it, and last a row that only matched
+  # in its description.
+  #
+  # It exists because a search ordered by popularity alone ranks the term as
+  # a substring of whatever is popular. Searching "kemal" has to put the shard
+  # called kemal ahead of every popular shard that merely mentions it.
+  #
+  # Avram cannot bind a parameter in an ORDER BY, so the term enters the
+  # statement hex encoded and is decoded by Postgres. Nothing a reader types
+  # can leave the string literal, which quote escaping cannot promise across
+  # server settings. strpos and starts_with rather than LIKE, so `%` and `_`
+  # in the term mean themselves.
+  class RelevanceOrder < Avram::OrderByClause
+    def_clone
+
+    getter column : String | Symbol = "relevance"
+    getter direction : Avram::OrderBy::Direction
+    getter term : String
+
+    def initialize(@term : String, @direction : Avram::OrderBy::Direction = :asc)
+    end
+
+    def prepare : String
+      literal = "convert_from(decode('#{term.to_slice.hexstring}', 'hex'), 'UTF8')"
+
+      <<-SQL.squeeze(" ").gsub("\n", " ").strip + " #{direction}"
+        CASE
+          WHEN lower(shards.name) = lower(#{literal}) THEN 0
+          WHEN starts_with(lower(shards.name), lower(#{literal})) THEN 1
+          WHEN strpos(lower(shards.name), lower(#{literal})) > 0 THEN 2
+          WHEN strpos(lower(COALESCE(shards.canonical_slug, '')), lower(#{literal})) > 0 THEN 3
+          ELSE 4
+        END
+        SQL
+    end
+
+    def reversed : self
+      @direction = @direction.asc? ? Avram::OrderBy::Direction::DESC : Avram::OrderBy::Direction::ASC
+      self
+    end
+  end
+
   # How many other indexed shards declare a dependency on this one.
   def self.dependent_count(shard_id : Int64) : Int32
     sql = <<-SQL

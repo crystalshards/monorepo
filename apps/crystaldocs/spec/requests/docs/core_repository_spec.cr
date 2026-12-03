@@ -69,4 +69,78 @@ describe "the Crystal repository's URLs" do
       CrystalDocs::PackagePaths.package_path(CrystalDocs::CORE_PACKAGE)
     )
   end
+
+  # The compiler's own shard.yml names it `crystal`, and a fork can keep the
+  # name, so the registry holds two repositories under it. That used to make
+  # every /docs/crystal/... URL answer with the "which crystal did you mean"
+  # page, so every link from a shard's docs into the standard library, a type
+  # such as HTTP::Server::Context, landed on a disambiguation page instead of
+  # the type. The library is published under a constant key and is not one of
+  # the repositories the registry is choosing between.
+  describe "the standard library at its bare URLs while the registry holds two shards called crystal" do
+    collision = -> {
+      StubRegistryPackages.new
+        .publish("github.com/crystal-lang/crystal", "crystal", ["1.21.0"])
+        .publish("github.com/someone/crystal", "crystal", ["0.1.0"])
+        .install
+    }
+
+    it "serves the library's own version page" do
+      doc = DocFactory.create &.package_name(CrystalDocs::CORE_PACKAGE)
+      DocVersionFactory.create &.doc_id(doc.id).version("1.21.0")
+      collision.call
+      StubDocsStorage.holding.install
+
+      response = BrowserClient.exec(
+        Docs::Version.with(package_name: CrystalDocs::CORE_PACKAGE, version: "1.21.0")
+      )
+
+      response.status_code.should eq(200)
+      response.body.should_not contain("github.com/someone/crystal")
+    end
+
+    it "serves a standard library type" do
+      doc = DocFactory.create &.package_name(CrystalDocs::CORE_PACKAGE)
+      DocVersionFactory.create &.doc_id(doc.id).version("1.21.0").build_status("success")
+      collision.call
+      StubDocsStorage.holding(
+        {
+          repository_name: "crystal-lang/crystal",
+          body:            "",
+          program:         {
+            full_name: "Top Level Namespace",
+            name:      "Top Level Namespace",
+            kind:      "module",
+            types:     [{
+              html_id:   "crystal/HTTP/Handler",
+              path:      "HTTP/Handler.html",
+              kind:      "module",
+              full_name: "HTTP::Handler",
+              name:      "Handler",
+              types:     [] of String,
+            }],
+          },
+        }.to_json
+      ).install
+
+      response = BrowserClient.exec(
+        Lucky::RouteHelper.new(:get, "/docs/crystal/1.21.0/HTTP/Handler")
+      )
+
+      response.status_code.should eq(200)
+      response.body.should_not contain("github.com/someone/crystal")
+    end
+
+    it "still hands the choice back for a name that is not the library" do
+      StubRegistryPackages.new
+        .publish("github.com/a/lsp", "lsp", ["1.0.0"])
+        .publish("github.com/b/lsp", "lsp", ["1.0.0"])
+        .install
+
+      response = BrowserClient.exec(Lucky::RouteHelper.new(:get, "/docs/lsp"))
+
+      response.body.should contain("github.com/a/lsp")
+      response.body.should contain("github.com/b/lsp")
+    end
+  end
 end

@@ -23,6 +23,14 @@
 #                standard library resolves, since it reaches this site through
 #                the build pipeline rather than through the registry.
 #
+# The standard library is the one exception to "several". Its row is not
+# attributed through the registry at all: it is published by the build
+# pipeline under `CORE_PACKAGE`, a constant, and the registry's claim on the
+# name is the compiler's own shard.yml plus whatever fork chose to keep the
+# name. Letting that count as ambiguity made every `/docs/crystal/...` URL,
+# and so every cross link from a shard into the standard library, land on a
+# disambiguation page instead of the type.
+#
 # Nil means "the registry has no claim here, answer from your own rows".
 module Docs::BareNameResolution
   private def resolve_bare_name(
@@ -30,6 +38,8 @@ module Docs::BareNameResolution
     held : Bool,
     &build_path : String -> String
   ) : Lucky::Response?
+    return nil if held && name == CrystalDocs::CORE_PACKAGE
+
     slugs = CrystalDocs::RegistryPackages.build.slugs_for(name)
 
     if slugs.size > 1

@@ -228,6 +228,35 @@ describe Shards::Index do
         .should be < response.body.index("quiet-shard").not_nil!
     end
 
+    # Popularity alone ranked a search by whatever was popular and happened to
+    # contain the word, so a better-starred "kemal-session" led the shard
+    # called kemal. The name match leads, popularity orders within it.
+    it "puts the shard named in the search ahead of more popular shards that only contain it" do
+      popular_neighbour = ShardFactory.create &.name("amber-kemal-helpers").github_stars(9000)
+      popular_prefix = ShardFactory.create &.name("kemal-session").github_stars(5000)
+      named = ShardFactory.create &.name("kemal").github_stars(10)
+        .at("github.com", "kemalcr", "kemal")
+
+      body = BrowserClient.exec(Shards::Index.with(query: "kemal")).body
+
+      positions = ["kemalcr/kemal", "kemal-session", "amber-kemal-helpers"]
+        .map { |name| body.index(name) || -1 }
+
+      positions.all? { |position| position >= 0 }.should be_true
+      positions.should eq(positions.sort)
+    end
+
+    it "keeps popularity within shards that match the name equally well" do
+      quiet = ShardFactory.create &.name("kemal").github_stars(2)
+        .at("github.com", "quiet", "kemal")
+      loved = ShardFactory.create &.name("kemal").github_stars(4000)
+        .at("github.com", "kemalcr", "kemal")
+
+      body = BrowserClient.exec(Shards::Index.with(query: "kemal")).body
+
+      body.index("kemalcr/kemal").not_nil!.should be < body.index("quiet/kemal").not_nil!
+    end
+
     it "offers no downloads option in the sort dropdown" do
       response = BrowserClient.exec(Shards::Index)
 
