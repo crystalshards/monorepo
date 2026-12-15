@@ -107,7 +107,7 @@ jobs:
           matrix: ${{ toJSON(matrix) }}
 
       - name: Build ${{ matrix.app }}
-        # Installed shards are untracked, so the build must run each time.
+        # Installed shards are untracked; https://github.com/jwaldrip/stoop/issues/427 tracks the shell probe.
         shell: stoop sh {0}
         working-directory: ./apps/${{ matrix.app }}
         env:
