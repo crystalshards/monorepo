@@ -101,7 +101,7 @@ jobs:
           echo "Installing dependencies for ${{ matrix.app }}..."
           shards install
 
-      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
         with:
           # Each app writes a separate cache; concurrent matrix legs otherwise race for the same key.
           scope: lucky-app-${{ matrix.app }}
@@ -249,7 +249,7 @@ jobs:
         with:
           crystal: ${{ env.RUNNER_CRYSTAL_VERSION }}
 
-      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
         with:
           scope: runner-confinement
       - name: Build the runner image
@@ -363,7 +363,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
         with:
           scope: repo-hygiene
       - name: Refuse conflict markers in tracked files
@@ -433,7 +433,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
         with:
           scope: deploy-selectors
       - name: Test the docs-launcher audience selectors
@@ -499,7 +499,7 @@ jobs:
           # no longer verify any provider release ("openpgp: key expired").
           terraform_version: 1.15.8
 
-      - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
         with:
           scope: terraform-validation
       - name: Terraform Format
