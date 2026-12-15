@@ -14,6 +14,9 @@ jobs:
   test:
     name: Test Lucky Apps
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     strategy:
       matrix:
         # database drives the migration entrypoint build below: every database
@@ -98,9 +101,18 @@ jobs:
           echo "Installing dependencies for ${{ matrix.app }}..."
           shards install
 
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          # Each app writes a separate cache; concurrent matrix legs otherwise race for the same key.
+          scope: lucky-app-${{ matrix.app }}
+          matrix: ${{ toJSON(matrix) }}
+
       - name: Build ${{ matrix.app }}
+        # Installed shards are untracked; https://github.com/jwaldrip/stoop/issues/427 tracks the shell probe.
+        shell: stoop sh {0}
         working-directory: ./apps/${{ matrix.app }}
         env:
+          STOOP_FULL: "1"
           HAS_DATABASE: ${{ matrix.database }}
         run: |
           set -euo pipefail
@@ -123,8 +135,11 @@ jobs:
           echo "Build successful!"
 
       - name: Run specs
+        # PostgreSQL and object storage are external to this step.
+        shell: stoop sh {0}
         working-directory: ./apps/${{ matrix.app }}
         env:
+          STOOP_FULL: "1" # The database and object storage state are not fingerprinted.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/${{ matrix.app }}_test
           STORAGE_ENDPOINT: http://localhost:9000
           STORAGE_ACCESS_KEY: minioadmin
@@ -146,6 +161,7 @@ jobs:
           crystal spec
 
       - name: Format check
+        shell: stoop sh {0}
         working-directory: ./apps/${{ matrix.app }}
         run: |
           set -euo pipefail
@@ -198,6 +214,9 @@ jobs:
   runner-confinement:
     name: trycrystal Runner Confinement Proof
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     timeout-minutes: 90
     env:
       # The compiler that runs the SPEC on the host. The runner's shard.yml
@@ -230,9 +249,15 @@ jobs:
         with:
           crystal: ${{ env.RUNNER_CRYSTAL_VERSION }}
 
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          scope: runner-confinement
       - name: Build the runner image
         working-directory: ./apps/trycrystal/runner
-        shell: bash
+        # The image is needed by the next step and Docker's daemon is external.
+        env:
+          STOOP_FULL: "1"
+        shell: stoop sh {0}
         run: |
           set -euo pipefail
 
@@ -263,9 +288,11 @@ jobs:
 
       - name: Prove confinement, and prove the proof ran
         working-directory: ./apps/trycrystal/runner
-        shell: bash
+        # The Docker image and daemon are external to this step.
+        shell: stoop sh {0}
         env:
           TRYC_RUNNER_IMAGE: ${{ env.RUNNER_IMAGE_TAG }}
+          STOOP_FULL: "1" # The image and Docker daemon are external inputs.
         run: |
           set -uo pipefail
 
@@ -329,12 +356,20 @@ jobs:
   repo-hygiene:
     name: Repository Hygiene
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          scope: repo-hygiene
       - name: Refuse conflict markers in tracked files
-        shell: bash
+        env:
+          STOOP_FULL: "1" # git grep depends on the index and tracked-file set.
+        shell: stoop sh {0}
         run: |
           set -uo pipefail
 
@@ -349,7 +384,7 @@ jobs:
           echo "No conflict markers in tracked files."
 
       - name: Check docker-compose.yml parses and has no duplicate keys
-        shell: bash
+        shell: stoop sh {0}
         run: |
           set -euo pipefail
 
@@ -391,12 +426,18 @@ jobs:
   deploy-selectors:
     name: Deploy Selector Tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          scope: deploy-selectors
       - name: Test the docs-launcher audience selectors
-        shell: bash
+        shell: stoop sh {0}
         run: bash .github/jq/selectors_test.sh
 
       # Terraform validate cannot see this: it checks the configuration, not
@@ -405,7 +446,7 @@ jobs:
       # and then kills the deploy after the images are built and the
       # production databases are migrated.
       - name: Check the deploy's terraform output wiring
-        shell: bash
+        shell: stoop sh {0}
         run: bash .github/deploy_outputs_test.sh
 
   # Security scanning
@@ -439,6 +480,9 @@ jobs:
   terraform:
     name: Terraform Validation
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -455,7 +499,11 @@ jobs:
           # no longer verify any provider release ("openpgp: key expired").
           terraform_version: 1.15.8
 
+      - uses: jwaldrip/stoop@fa95fd8daf56ee4ce8a46ba8b9eb71eb43e8dfa3 # v0.17.1
+        with:
+          scope: terraform-validation
       - name: Terraform Format
+        shell: stoop sh {0}
         working-directory: ./terraform
         run: terraform fmt -check
 
@@ -464,5 +512,8 @@ jobs:
         run: terraform init -backend=false
 
       - name: Terraform Validate
+        env:
+          STOOP_FULL: "1" # Terraform init downloads provider binaries outside tracked inputs.
+        shell: stoop sh {0}
         working-directory: ./terraform
         run: terraform validate
