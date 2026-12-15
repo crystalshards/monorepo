@@ -133,7 +133,8 @@ jobs:
 
     - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
       with:
-        scope: security-image
+        # Each image leg needs a separate cache key.
+        scope: security-image-${{ matrix.app }}
         matrix: ${{ toJSON(matrix) }}
     - name: Build Docker image for scanning
       # The image is consumed by the scanner via Docker's external daemon.
