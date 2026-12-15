@@ -366,6 +366,8 @@ jobs:
         with:
           scope: repo-hygiene
       - name: Refuse conflict markers in tracked files
+        env:
+          STOOP_FULL: "1" # git grep depends on the index and tracked-file set.
         shell: stoop sh {0}
         run: |
           set -uo pipefail
