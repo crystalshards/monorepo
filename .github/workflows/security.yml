@@ -13,6 +13,9 @@ permissions:
   contents: read
   security-events: write
 
+env:
+  STOOP_FULL: ${{ github.event_name == 'schedule' && '1' || '0' }}
+
 jobs:
   # Dependency scanning
   dependency-scan:
@@ -88,6 +91,10 @@ jobs:
     name: Container Image Security Scan
     runs-on: ubuntu-latest
     if: github.event_name == 'push' || github.event_name == 'schedule'
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write # Attests the stoop cache; no repository OIDC cloud trust was found.
     
     strategy:
       matrix:
@@ -124,7 +131,15 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - uses: jwaldrip/stoop@3ee92eb59799621effc4717461ef85944ed4af78 # v0.17.0
+      with:
+        scope: security-image
+        matrix: ${{ toJSON(matrix) }}
     - name: Build Docker image for scanning
+      # The image is consumed by the scanner via Docker's external daemon.
+      env:
+        STOOP_FULL: "1"
+      shell: stoop sh {0}
       run: |
         if [ -d "${{ matrix.context }}" ] && [ -f "${{ matrix.context }}/${{ matrix.dockerfile }}" ]; then
           cd ${{ matrix.context }}

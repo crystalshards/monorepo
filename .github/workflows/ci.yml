@@ -107,7 +107,8 @@ jobs:
           matrix: ${{ toJSON(matrix) }}
 
       - name: Build ${{ matrix.app }}
-        shell: stoop sh {0}
+        # Installed shards are untracked; the app's lockfile identifies them.
+        shell: stoop sh --probe 'git hash-object shard.lock' {0}
         working-directory: ./apps/${{ matrix.app }}
         env:
           HAS_DATABASE: ${{ matrix.database }}
@@ -132,10 +133,11 @@ jobs:
           echo "Build successful!"
 
       - name: Run specs
-        # PostgreSQL and object storage are external to this step; absent a probe it runs every time.
+        # PostgreSQL and object storage are external to this step.
         shell: stoop sh {0}
         working-directory: ./apps/${{ matrix.app }}
         env:
+          STOOP_FULL: "1" # The database and object storage state are not fingerprinted.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/${{ matrix.app }}_test
           STORAGE_ENDPOINT: http://localhost:9000
           STORAGE_ACCESS_KEY: minioadmin
@@ -251,6 +253,8 @@ jobs:
       - name: Build the runner image
         working-directory: ./apps/trycrystal/runner
         # The image is needed by the next step and Docker's daemon is external.
+        env:
+          STOOP_FULL: "1"
         shell: stoop sh {0}
         run: |
           set -euo pipefail
@@ -286,6 +290,7 @@ jobs:
         shell: stoop sh {0}
         env:
           TRYC_RUNNER_IMAGE: ${{ env.RUNNER_IMAGE_TAG }}
+          STOOP_FULL: "1" # The image and Docker daemon are external inputs.
         run: |
           set -uo pipefail
 
