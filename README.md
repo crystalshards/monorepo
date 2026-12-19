@@ -1,6 +1,6 @@
 # CrystalShards Autonomous Development
 
-[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/ahqlswmlstjlkca4oj2z3br6jb.svg)](https://metrics.stoop.build/r/ahqlswmlstjlkca4oj2z3br6jb)
+[![Net CI time saved in this repository over the last 30 days](https://metrics.stoop.build/b/ahqlswmlstjlkca4oj2z3br6jb.svg)](https://github.com/crystalshards/monorepo/actions/workflows/stoop-report.yml)
 
 An autonomous agent that builds CrystalShards.org and CrystalDocs.org - a comprehensive Crystal language package registry and documentation platform.
 
