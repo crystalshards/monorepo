@@ -106,6 +106,9 @@ jobs:
           # Each app writes a separate cache; concurrent matrix legs otherwise race for the same key.
           scope: lucky-app-${{ matrix.app }}
           matrix: ${{ toJSON(matrix) }}
+          shared-passes: ${{ github.event.sender.type == 'User' && github.triggering_actor == github.actor && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User')) && 'managed' || '' }}
+        env:
+          STOOP_SECRET_KEY: ${{ github.event.sender.type == 'User' && github.triggering_actor == github.actor && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User')) && secrets.STOOP_SECRET_KEY || '' }}
 
       - name: Build ${{ matrix.app }}
         # Installed shards are untracked; https://github.com/jwaldrip/stoop/issues/427 tracks the shell probe.
